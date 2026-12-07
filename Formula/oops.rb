@@ -1,8 +1,8 @@
 class Oops < Formula
   desc "Copy the last shell command and its output to the clipboard, secrets masked"
   homepage "https://github.com/ysb3996-blip/oops"
-  url "https://github.com/ysb3996-blip/oops/archive/refs/tags/v0.8.2.tar.gz"
-  sha256 "ae6594d1a41f4f3eee8aee0ff317015021de7bf238ca8cadf56503b6fb52c735"
+  url "https://github.com/ysb3996-blip/oops/archive/refs/tags/v0.9.0.tar.gz"
+  sha256 "5103aa35f254292c72cdefd85f0361c76fbf3131dc98a04eb193f4a442d6f4bc"
   license "MIT"
 
   depends_on "ruby"
