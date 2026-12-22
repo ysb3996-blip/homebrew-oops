@@ -17,12 +17,16 @@ permissions:
   pull-requests: write
 
 jobs:
-  bump:
-    runs-on: macos-latest
+  # Deciding is cheap and runs on Linux every day; the macOS job below starts
+  # only when there is something to bump, so a day with no new release never
+  # waits in the macOS runner queue.
+  check:
+    runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      branch: ${{ steps.version.outputs.branch }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,10 +53,20 @@ jobs:
             echo "branch=$branch" >> "$GITHUB_OUTPUT"
           fi
 
+  bump:
+    needs: check
+    if: needs.check.outputs.version
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      VERSION: ${{ needs.check.outputs.version }}
+      BRANCH: ${{ needs.check.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+
       - name: Update the formula
-        if: steps.version.outputs.version
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           url="https://github.com/ysb3996-blip/oops/archive/refs/tags/v$VERSION.tar.gz"
           sha=$(curl -fsSL "$url" | shasum -a 256 | cut -d' ' -f1)
@@ -60,7 +74,6 @@ jobs:
           git diff
 
       - name: Install, test and audit
-        if: steps.version.outputs.version
         run: |
           brew tap ysb3996-blip/oops "$GITHUB_WORKSPACE"
           cp Formula/oops.rb "$(brew --repository ysb3996-blip/oops)/Formula/oops.rb"
@@ -69,10 +82,6 @@ jobs:
           brew audit --strict --online ysb3996-blip/oops/oops
 
       - name: Open a pull request
-        if: steps.version.outputs.version
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          BRANCH: ${{ steps.version.outputs.branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
